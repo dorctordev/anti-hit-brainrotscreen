@@ -1,0 +1,150 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Root ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.Parent = PlayerGui
+screenGui.Name = "NeonLoadingScreen"
+
+-- Auto scaling
+local uiScale = Instance.new("UIScale", screenGui)
+local function adjustScale()
+	local viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920,1080)
+	local minDim = math.min(viewport.X, viewport.Y)
+	uiScale.Scale = math.clamp(minDim / 1080, 0.7, 1.2)
+end
+adjustScale()
+RunService.Heartbeat:Connect(adjustScale)
+
+-- Full black background
+local bg = Instance.new("Frame", screenGui)
+bg.Size = UDim2.new(1, 0, 1, 0)
+bg.BackgroundColor3 = Color3.new(0, 0, 0)
+bg.BorderSizePixel = 0
+bg.ZIndex = 1
+
+-- Container
+local container = Instance.new("Frame", bg)
+container.AnchorPoint = Vector2.new(0.5, 0.5)
+container.Position = UDim2.new(0.5, 0, 0.5, 0)
+container.Size = UDim2.new(0.6, 0, 0.25, 0)
+container.BackgroundTransparency = 1
+container.ZIndex = 2
+
+-- Heading text
+local heading = Instance.new("TextLabel", container)
+heading.AnchorPoint = Vector2.new(0.5, 0)
+heading.Position = UDim2.new(0.5, 0, 0, 0)
+heading.Size = UDim2.new(1, 0, 0.4, 0)
+heading.BackgroundTransparency = 1
+heading.Text = "DONT LEAVE, ITS LOADING"
+heading.Font = Enum.Font.GothamBold
+heading.TextScaled = true
+heading.TextColor3 = Color3.fromRGB(255, 50, 50)
+heading.TextWrapped = true
+heading.ZIndex = 5
+
+-- Glow pulse
+local glow = Instance.new("UIStroke", heading)
+glow.Thickness = 4
+glow.Color = Color3.fromRGB(255, 100, 100)
+glow.Transparency = 0.4
+glow.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+local pulseInfo = TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+TweenService:Create(glow, pulseInfo, {Transparency = 0.15}):Play()
+TweenService:Create(heading, pulseInfo, {TextColor3 = Color3.fromRGB(255, 120, 120)}):Play()
+
+-- Neon flicker layers (faster)
+local flickerLayers = {}
+local offsets = {Vector2.new(2, 1), Vector2.new(-2, 1), Vector2.new(1, -2)}
+for _,off in ipairs(offsets) do
+	local flick = heading:Clone()
+	flick.Position = UDim2.new(0.5, off.X, 0, off.Y)
+	flick.TextColor3 = Color3.fromRGB(255, 120, 120)
+	flick.ZIndex = 4
+	flick.Parent = container
+	table.insert(flickerLayers, flick)
+end
+task.spawn(function()
+	while screenGui.Parent do
+		for _,layer in ipairs(flickerLayers) do
+			layer.TextTransparency = math.random() * 0.3
+		end
+		task.wait(0.05) -- fast flicker
+	end
+end)
+
+-- Sparks (subtle)
+local particle = Instance.new("ParticleEmitter", heading)
+particle.Texture = "rbxassetid://243660364" -- small spark texture
+particle.Color = ColorSequence.new(Color3.fromRGB(255,120,120), Color3.fromRGB(255,50,50))
+particle.LightEmission = 0.7
+particle.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 0)})
+particle.Transparency = NumberSequence.new(0, 1)
+particle.Lifetime = NumberRange.new(0.4, 0.😎
+particle.Rate = 10
+particle.Speed = NumberRange.new(0.5, 1)
+particle.Rotation = NumberRange.new(0, 360)
+particle.RotSpeed = NumberRange.new(-50, 50)
+particle.VelocitySpread = 180
+
+-- Progress bar background
+local barBackground = Instance.new("Frame", container)
+barBackground.AnchorPoint = Vector2.new(0.5, 0.5)
+barBackground.Position = UDim2.new(0.5, 0, 0.65, 0)
+barBackground.Size = UDim2.new(0.9, 0, 0.25, 0)
+barBackground.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+barBackground.BorderSizePixel = 0
+local bgCorner = Instance.new("UICorner", barBackground)
+bgCorner.CornerRadius = UDim.new(1, 0)
+
+-- Fill bar
+local fillBar = Instance.new("Frame", barBackground)
+fillBar.Size = UDim2.new(0, 0, 1, 0)
+fillBar.BackgroundColor3 = Color3.fromRGB(100, 200, 100)
+fillBar.BorderSizePixel = 0
+local fillCorner = Instance.new("UICorner", fillBar)
+fillCorner.CornerRadius = UDim.new(1, 0)
+
+-- Percentage label
+local percentLabel = Instance.new("TextLabel", container)
+percentLabel.AnchorPoint = Vector2.new(0.5, 0)
+percentLabel.Position = UDim2.new(0.5, 0, 0.9, 0)
+percentLabel.Size = UDim2.new(1, 0, 0.2, 0)
+percentLabel.BackgroundTransparency = 1
+percentLabel.Text = "0%"
+percentLabel.Font = Enum.Font.Gotham
+percentLabel.TextScaled = true
+percentLabel.TextColor3 = Color3.new(1, 1, 1)
+percentLabel.ZIndex = 3
+
+-- Loading logic
+local DURATION = 180
+local startTime = tick()
+local finished = false
+RunService.Heartbeat:Connect(function()
+	if finished then return end
+	local elapsed = tick() - startTime
+	if elapsed >= DURATION then
+		elapsed = DURATION
+		finished = true
+	end
+	local progress = math.clamp(elapsed / DURATION, 0, 1)
+	fillBar.Size = UDim2.new(progress, 0, 1, 0)
+	percentLabel.Text = string.format("%d%%", math.floor(progress * 100 + 0.5))
+	if finished then
+		percentLabel.Text = "Ready!"
+		local fade = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(bg, fade, {BackgroundTransparency = 1}):Play()
+		TweenService:Create(heading, fade, {TextTransparency = 1}):Play()
+		TweenService:Create(percentLabel, fade, {TextTransparency = 1}):Play()
+		TweenService:Create(fillBar, fade, {BackgroundTransparency = 1}):Play()
+		TweenService:Create(barBackground, fade, {BackgroundTransparency = 1}):Play()
+		task.delay(0.6, function() screenGui:Destroy() end)
+	end
+end)
